@@ -40,7 +40,7 @@ function render($main){
   h += tr('<h1 class="ph-h1">📷 사진으로 찾기</h1>');
   h += tr('<p class="ph-lead">인터넷이나 휴대폰에서 찾은 <b>재질 사진</b>을 넣으면, 이 사전의 실제 렌더 그림과 겉모습(색·무늬·광택)을 비교해서 <b>가장 비슷한 레시피</b>를 알려 줘요.</p>');
   h += tr('<p class="ph-honest">⚠ <b>비슷한 레시피 찾기</b>예요. 사진 속 재질을 똑같이 다시 만들어 주는 기능이 아니에요. 찾은 레시피를 출발점으로 삼아 값을 조금씩 바꿔 보세요.</p>');
-  h += '<p class="ph-honest ph-acc">' + (lang() === "en" ? "📊 Accuracy test (40 CC0 material photos, searching 227 recipes): correct recipe ranked 1st for 2, in the top 5 for 9 (22%). Random picks would get about 2 in the top 5. Treat results as <b>candidates</b>, not answers, and pick by eye." : "📊 정확도 시험 (CC0 재질 사진 40장, 레시피 227개 중에서): 1위가 정답 2장, 상위 5개 안에 정답 9장 (22%). 무작위로 고르면 상위 5개 안에 약 2장이에요. 결과는 정답이 아니라 <b>후보</b>로 보고 눈으로 골라 주세요.") + '</p>';
+  h += '<p class="ph-honest ph-acc">' + (lang() === "en" ? "📊 Accuracy test (40 CC0 material photos, measured on 227 recipes at the time): correct recipe ranked 1st for 2, in the top 5 for 9 (22%). Random picks would get about 2 in the top 5. Treat results as <b>candidates</b>, not answers, and pick by eye." : "📊 정확도 시험 (CC0 재질 사진 40장, 측정 당시 레시피 227개 중에서): 1위가 정답 2장, 상위 5개 안에 정답 9장 (22%). 무작위로 고르면 상위 5개 안에 약 2장이에요. 결과는 정답이 아니라 <b>후보</b>로 보고 눈으로 골라 주세요.") + '</p>';
   h += '<div class="ph-modes" role="tablist"><button class="ph-mode' + (st.mode === "offline" ? " on" : "") + tr('" data-mode="offline" role="tab">🔌 비슷한 레시피 찾기 <small>기본 · 인터넷 필요 없음</small></button>') +
        '<button class="ph-mode' + (st.mode === "ai" ? " on" : "") + tr('" data-mode="ai" role="tab">🤖 AI로 분석하기 <small>선택 · 내 API 키 필요</small></button></div>');
   h += tr('<div class="ph-drop" id="phdrop" tabindex="0" aria-label="사진 넣는 곳"><div class="ph-drop-in"><div class="ph-big">🖼️</div>') +
