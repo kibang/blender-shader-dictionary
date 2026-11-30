@@ -44,6 +44,116 @@ function mapStrings(x){                  /* Korean labels/material names -> Engl
 function clipFor(stem, si, vi){ var c = unpack((window.CLIPS || {})[stem + "_s" + si], vi); return c ? mapStrings(c) : null; }
 function treeFor(stem, si, vi){ var t = unpack((window.TREES || {})[stem + "_s" + si], vi); return t ? mapStrings(t) : null; }
 
+/* ---------- partial node selection / copy ---------- */
+var OUTPUT_TYPES = {ShaderNodeOutputMaterial: 1, ShaderNodeOutputWorld: 1, ShaderNodeOutputLight: 1, ShaderNodeOutputAOV: 1};
+var picked = {};
+var pickPairs = {};
+function isOutputType(t){ return !!OUTPUT_TYPES[t]; }
+function pairMapFromClip(clip){
+  var m = {};
+  if(!clip || !clip.tree || !clip.tree.nodes) return m;
+  clip.tree.nodes.forEach(function(n){ if(n.pair){ m[n.n] = n.pair; m[n.pair] = n.n; } });
+  return m;
+}
+function resetPicked(){ picked = {}; pickPairs = {}; }
+function currentClip(){
+  var btn = document.getElementById("copybtn");
+  var key = btn && btn.getAttribute("data-key");
+  if(!key) return null;
+  var m = /^(.*)_s(\d+)_v(\d+)$/.exec(key);
+  return m ? clipFor(m[1], +m[2], +m[3]) : null;
+}
+function prunePicked(clip){
+  if(!clip || !clip.tree) return;
+  var have = {};
+  clip.tree.nodes.forEach(function(n){ have[n.n] = 1; });
+  Object.keys(picked).forEach(function(nm){ if(!have[nm]) delete picked[nm]; });
+}
+function effectivePicked(clip, names){
+  var set = {}, src = names || Object.keys(picked).filter(function(k){ return picked[k]; });
+  src.forEach(function(nm){ set[nm] = 1; });
+  if(clip && clip.tree && clip.tree.nodes){
+    clip.tree.nodes.forEach(function(n){
+      if(n.pair && (set[n.n] || set[n.pair])){ set[n.n] = 1; set[n.pair] = 1; }
+    });
+  }
+  return set;
+}
+function clipPartial(clip, names){
+  if(!clip) return null;
+  var c = clone(clip);
+  var clicked = {};
+  (names || Object.keys(picked).filter(function(k){ return picked[k]; })).forEach(function(nm){ clicked[nm] = 1; });
+  var set = effectivePicked(c, Object.keys(clicked));
+  var nodes = (c.tree.nodes || []).filter(function(n){
+    if(!set[n.n]) return false;
+    if(isOutputType(n.t) && !clicked[n.n]) return false;
+    return true;
+  });
+  var keep = {};
+  nodes.forEach(function(n){ keep[n.n] = 1; });
+  (c.tree.nodes || []).forEach(function(n){
+    if(n.t === "NodeFrame" && !keep[n.n] && (c.tree.nodes || []).some(function(ch){ return keep[ch.n] && ch.parent === n.n; })){
+      nodes.push(n); keep[n.n] = 1;
+    }
+  });
+  c.tree = {nodes: nodes, links: (c.tree.links || []).filter(function(l){ return keep[l[0]] && keep[l[3]]; })};
+  delete c.settings;
+  c.partial = true;
+  return c;
+}
+function pickedCount(clip){
+  return Object.keys(effectivePicked(clip || currentClip())).length;
+}
+function refreshPickUI(){
+  var clip = currentClip();
+  pickPairs = pairMapFromClip(clip);
+  prunePicked(clip);
+  var set = effectivePicked(clip);
+  each("#diag .nbox[data-name]", function(g){
+    var on = !!set[g.getAttribute("data-name")];
+    g.classList.toggle("sel", on);
+    var body = g.querySelector(".nbody");
+    if(body){
+      var hot = body.getAttribute("data-hot") === "1";
+      body.setAttribute("stroke", on ? "#3ee6ff" : (hot ? "#ffcf3f" : "#17181b"));
+      body.setAttribute("stroke-width", on ? "3.5" : (hot ? "3" : "1"));
+    }
+  });
+  var n = Object.keys(set).length;
+  each("#selcopybtn, #selcopybtn2", function(b){
+    b.disabled = n === 0;
+    b.textContent = n ? T("selCopyN", {n: n}) : T("selCopy");
+  });
+  var sc = document.getElementById("selcount");
+  if(sc) sc.textContent = T("selCount", {n: n});
+  var clr = document.getElementById("selclear");
+  if(clr) clr.disabled = n === 0;
+}
+function clearPickMsg(){
+  each("#copymsg, #selcopymsg", function(msg){ msg.textContent = ""; msg.className = "copymsg"; });
+}
+function togglePicked(nm){
+  if(picked[nm]){
+    delete picked[nm];
+    if(pickPairs[nm]) delete picked[pickPairs[nm]];
+  } else {
+    picked[nm] = 1;
+    if(pickPairs[nm]) picked[pickPairs[nm]] = 1;
+  }
+  clearPickMsg();
+  refreshPickUI();
+}
+function copyPartial(){
+  var clip = currentClip();
+  var c = clipPartial(clip);
+  var msg = document.getElementById("copymsg") || document.getElementById("selcopymsg");
+  if(!c || !c.tree.nodes.length) return;
+  copyText(JSON.stringify(c), msg, "selCopied");
+  var other = document.getElementById(msg && msg.id === "copymsg" ? "selcopymsg" : "copymsg");
+  if(other && other !== msg){ other.textContent = T("selCopied"); other.className = "copymsg ok"; }
+}
+
 /* ---------- value formatting ---------- */
 function fmt(v){
   if(typeof v === "number") return (Math.round(v * 1000) / 1000).toString();
@@ -188,10 +298,17 @@ function diagram(t, vary, opts){
   nodes.forEach(function(n){
     var hc = CATCOL[n.cat] || (/Output/.test(n.type) ? "#555b61" : "#3d4148"), hot = (varied[n.name] || []).length > 0, title = titles(t)[n.name];
     var link = n.dict && NODE_BY_NAME[n.dict] ? NODE_BY_NAME[n.dict].idx : 0;
-    sv += '<g class="nbox" ' + (link ? 'data-node="' + link + '"' : "") + "><title>" + esc((n.dict || n.type) + (link ? T("toNode") : "")) + "</title>";
-    sv += '<rect x="' + n._x + '" y="' + n._y + '" width="' + W + '" height="' + n._h + '" rx="7" fill="#3a3c42" stroke="' + (hot ? "#ffcf3f" : "#17181b") + '" stroke-width="' + (hot ? 3 : 1) + '"/>';
+    var isSel = !!(opts.selected && opts.selected[n.name]);
+    sv += '<g class="nbox' + (isSel ? " sel" : "") + '" data-name="' + esc(n.name) + '"' + (link ? ' data-node="' + link + '"' : "") + "><title>" + esc((n.dict || n.type) + (link ? T("toNode") : "")) + "</title>";
+    sv += '<rect class="nbody" data-hot="' + (hot ? "1" : "0") + '" x="' + n._x + '" y="' + n._y + '" width="' + W + '" height="' + n._h + '" rx="7" fill="#3a3c42" stroke="' + (isSel ? "#3ee6ff" : hot ? "#ffcf3f" : "#17181b") + '" stroke-width="' + (isSel ? 3.5 : hot ? 3 : 1) + '"/>';
     sv += '<path d="M' + n._x + "," + (n._y + HH) + " v-17 a7,7 0 0 1 7,-7 h" + (W - 14) + " a7,7 0 0 1 7,7 v17 z" + '" fill="' + hc + '"/>';
-    sv += '<text x="' + (n._x + 8) + '" y="' + (n._y + 16.5) + '" fill="#fff" font-size="13.5" font-weight="700">' + esc(title.length > 24 ? title.slice(0, 23) + "…" : title) + "</text>";
+    var tMax = link ? 18 : 24;
+    sv += '<text x="' + (n._x + 8) + '" y="' + (n._y + 16.5) + '" fill="#fff" font-size="13.5" font-weight="700">' + esc(title.length > tMax ? title.slice(0, tMax - 1) + "…" : title) + "</text>";
+    if(link){
+      sv += '<a class="ndict" href="#/n/' + link + '"><title>' + esc(T("dictLinkTitle")) + "</title>";
+      sv += '<rect x="' + (n._x + W - 40) + '" y="' + (n._y + 4) + '" width="36" height="16" rx="3" fill="#1a2744" stroke="#9eb7e8" stroke-width="0.8"/>';
+      sv += '<text x="' + (n._x + W - 22) + '" y="' + (n._y + 15.5) + '" fill="#dce8ff" font-size="9" font-weight="700" text-anchor="middle">' + esc(T("dictLink")) + "</text></a>";
+    }
     var y = n._y + HH + 4;
     n._outs.forEach(function(k){ var o = sname(k); sv += '<text x="' + (n._x + W - 10) + '" y="' + (y + 12.5) + '" fill="#fff" font-size="12.5" text-anchor="end">' + esc(o) + '</text><circle cx="' + (n._x + W) + '" cy="' + (y + RH / 2) + '" r="5" fill="' + sockColor(o) + '" stroke="#111"/>'; y += RH; });
     n._ins.forEach(function(k){ var o = sname(k), same = n._ins.filter(function(x){ return sname(x) === o; }); if(same.length > 1) o += " " + (same.indexOf(k) + 1); sv += '<circle cx="' + n._x + '" cy="' + (y + RH / 2) + '" r="5" fill="' + sockColor(o) + '" stroke="#111"/><text x="' + (n._x + 10) + '" y="' + (y + 12.5) + '" fill="#fff" font-size="12.5">' + esc(o) + "</text>"; y += RH; });
@@ -240,7 +357,9 @@ function valueTable(t, vary){
 }
 function treeSection(t, vary, preview){
   if(!t) return "";
-  var h = '<div class="sec big"><h3>' + esc(T("diagTitle")) + " <small>" + esc(t.title) + '</small></h3><p class="hint">' + esc(T("diagHint")) + (preview ? esc(T("previewHint")) : "") + '</p><div class="diag" id="diag">' + diagram(t, vary) + "</div>";
+  var h = '<div class="sec big"><h3>' + esc(T("diagTitle")) + " <small>" + esc(t.title) + '</small></h3><p class="hint">' + esc(T("diagHint")) + (preview ? esc(T("previewHint")) : "") + "</p>";
+  h += '<div class="selbar" id="selbar"><span class="selcount" id="selcount"></span><button type="button" id="selclear">' + esc(T("selClear")) + '</button><button type="button" class="copybtn selcopy" id="selcopybtn2" disabled>' + esc(T("selCopy")) + '</button><span class="copymsg" id="selcopymsg" role="status" aria-live="polite"></span></div>';
+  h += '<div class="diag" id="diag">' + diagram(t, vary, {selected: effectivePicked(currentClip())}) + "</div>";
   t.nodes.forEach(function(n){ if(n.group) h += '<p class="hint">' + esc(T("groupInside", {g: n.label || n.name})) + '</p><div class="diag">' + diagram(n.group, []) + "</div>"; });
   h += "<h4>" + esc(T("connOrder")) + "</h4>" + connList(t) + "</div>";
   h += '<div class="sec big"><h3>' + esc(T("valsTitle")) + " <small>" + esc(T("valsSub")) + '</small></h3><div class="vals">' + valueTable(t, vary) + '</div><p class="hint">' + esc(T("valsHint")) + "</p></div>";
@@ -248,8 +367,8 @@ function treeSection(t, vary, preview){
 }
 
 /* ---------- copy ---------- */
-function copyText(txt, msg){
-  function ok(){ msg.textContent = T("copied"); msg.className = "copymsg ok"; }
+function copyText(txt, msg, okKey){
+  function ok(){ if(msg){ msg.textContent = T(okKey || "copied"); msg.className = "copymsg ok"; } }
   function fail(){
     msg.textContent = T("copyFail"); msg.className = "copymsg bad";
     var ta = document.getElementById("copyfallback"); if(!ta){ ta = document.createElement("textarea"); ta.id = "copyfallback"; ta.className = "copyfallback"; ta.setAttribute("aria-label", "JSON"); msg.parentNode.appendChild(ta); }
@@ -274,7 +393,7 @@ function viewerHtml(item){
   h += '<div class="xf" id="xf"><img class="big a" id="bigA" alt="" width="512" height="512"><img class="big b" id="bigB" alt="" width="512" height="512" aria-hidden="true"><div class="pending" id="pending" hidden>⏳ ' + esc(T("noImg")) + "</div></div>";
   h += '<div class="slider"><button id="prev" aria-label="' + esc(T("prev")) + '">◀</button><input type="range" id="rng" min="0" step="1" aria-label="' + esc(T("seriesPick")) + '"><button id="next" aria-label="' + esc(T("next")) + '">▶</button></div>';
   h += '<div class="vlabel" id="vlabel" aria-live="polite"></div><div class="strip" id="strip"></div><div class="explain" id="explain"></div>';
-  h += '<div class="copyrow"><button class="copybtn" id="copybtn" title="' + esc(T("copyTip")) + '">' + esc(T("copy")) + '</button><span class="copymsg" id="copymsg" role="status" aria-live="polite"></span><a class="copyhelp" href="#/basics/addon">' + esc(T("addonHelp")) + "</a></div>";
+  h += '<div class="copyrow"><button class="copybtn" id="copybtn" title="' + esc(T("copyTip")) + '">' + esc(T("copy")) + '</button><button class="copybtn selcopy" id="selcopybtn" title="' + esc(T("selCopyTip")) + '" disabled>' + esc(T("selCopy")) + '</button><span class="copymsg" id="copymsg" role="status" aria-live="polite"></span><a class="copyhelp" href="#/basics/addon">' + esc(T("addonHelp")) + "</a></div>";
   h += '<div class="meta" id="vmeta"></div></div>';
   return h;
 }
@@ -307,6 +426,8 @@ function wireViewer(item, sel, onChange){
     var cb = document.getElementById("copybtn"); cb.disabled = false;
     cb.setAttribute("data-key", item.stem + "_s" + sel.s + "_v" + sel.v);
     cb.onclick = function(){ var c = clipFor(item.stem, sel.s, sel.v); if(c){ c.variant = label; copyText(JSON.stringify(c), document.getElementById("copymsg")); } };
+    var scb = document.getElementById("selcopybtn");
+    if(scb) scb.onclick = function(){ copyPartial(); };
     document.getElementById("copymsg").textContent = "";
     onChange(s, sel.v);
   }
@@ -317,7 +438,35 @@ function wireViewer(item, sel, onChange){
   each("#stabs .stab", function(b){ b.onclick = function(){ sel.s = +b.getAttribute("data-s"); sel.v = item.series[sel.s].base || 0; show(); }; });
   show();
 }
-function wireDiagram(){ each("#diag .nbox[data-node]", function(g){ g.onclick = function(){ location.hash = "#/n/" + g.getAttribute("data-node"); }; }); }
+function wireDiagram(){
+  pickPairs = pairMapFromClip(currentClip());
+  prunePicked(currentClip());
+  each("#diag a.ndict", function(a){
+    a.addEventListener("click", function(e){ e.stopPropagation(); });
+    a.addEventListener("dblclick", function(e){ e.stopPropagation(); });
+  });
+  each("#diag .nbox[data-name]", function(g){
+    var timer = null;
+    g.addEventListener("click", function(e){
+      if(e.target.closest && e.target.closest("a.ndict")) return;
+      if(e.detail > 1){ clearTimeout(timer); timer = null; return; }
+      clearTimeout(timer);
+      timer = setTimeout(function(){ togglePicked(g.getAttribute("data-name")); }, 280);
+    });
+    g.addEventListener("dblclick", function(e){
+      if(e.target.closest && e.target.closest("a.ndict")) return;
+      e.preventDefault();
+      clearTimeout(timer); timer = null;
+      var idx = g.getAttribute("data-node");
+      if(idx) location.hash = "#/n/" + idx;
+    });
+  });
+  var clr = document.getElementById("selclear");
+  if(clr) clr.onclick = function(){ resetPicked(); pickPairs = pairMapFromClip(currentClip()); clearPickMsg(); refreshPickUI(); };
+  var scb2 = document.getElementById("selcopybtn2");
+  if(scb2) scb2.onclick = function(){ copyPartial(); };
+  refreshPickUI();
+}
 function chainHtml(c){
   if(!c) return "";
   return '<div class="chain">' + c.split(/\s*(→|\+)\s*/).map(function(p){
@@ -330,6 +479,7 @@ function row(k, v){ return v ? '<div class="kv"><span class="k">' + esc(T(k)) + 
 
 function renderRecipe(id){
   var r = REC_BY_ID[id]; if(!r){ renderRecipes(); return; }
+  resetPicked();
   setTab("recipes");
   var sel = {s: 0, v: r.series[0] ? (r.series[0].base || 0) : 0};
   var h = '<a class="back" href="#/recipes">' + esc(T("back")) + "</a>";
@@ -346,6 +496,7 @@ function renderRecipe(id){
 }
 function renderNode(idx){
   var n = D.nodes[idx - 1]; if(!n){ renderNodes(); return; }
+  resetPicked();
   setTab("nodes");
   var col = (NCAT[n.cat] || {}).color || "#666";
   var h = '<a class="back" href="#/nodes">' + esc(T("back")) + "</a>";
@@ -387,6 +538,7 @@ function route(){
 }
 window.SD_API = {D: D, T: T, L: L, esc: esc, norm: norm, each: each, setTab: setTab, copyText: copyText, clipFor: clipFor, treeFor: treeFor, img: img, thumb: thumb, cover: cover, chainHtml: chainHtml, connList: connList, seriesTitle: seriesTitle, valueLabel: valueLabel, varyOf: varyOf,
   NODE_BY_NAME: NODE_BY_NAME, REC_BY_ID: REC_BY_ID, catName: catName, diagram: diagram, valueTable: valueTable, mapStrings: mapStrings, route: route,
+  clipPartial: clipPartial, effectivePicked: effectivePicked, resetPicked: resetPicked, togglePicked: togglePicked, copyPartial: copyPartial, refreshPickUI: refreshPickUI, get picked(){ return picked; },
   register: function(name, fn){ EXTRA[name] = fn; if(document.readyState !== "loading" && (location.hash.replace(/^#\/?/, "").split("/")[0]) === name) route(); }, get q(){ return st.q; }};
 var qt = null;
 $q.addEventListener("input", function(){
