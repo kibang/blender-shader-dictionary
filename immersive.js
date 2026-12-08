@@ -52,13 +52,13 @@ var V = [
           [B("동작 인식·음성 감지 같은 인터랙티브 기술을 쓰고, 가상현실(VR)은 쓰지 않아요.", "Uses interactive technology such as motion recognition and voice detection; no virtual reality."), [9]]],
   est: B("관객 움직임에 반응하려면 미리 만든 영상이 아니라 실시간 엔진(게임 엔진이나 실시간 비주얼 툴)으로 그려야 해서, 셰이더는 가볍고 빛나는 재질(발광·블룸) 위주일 가능성이 커요. 블렌더 EEVEE로 비슷한 실시간 느낌을, 오로라·성운·별 레시피로 장면을 재현할 수 있어요.",
          "Reacting to visitors requires a real-time engine (a game engine or real-time visuals tool) rather than pre-made video, so the shaders are likely light and glowing (emission, bloom). EEVEE gives a similar real-time feel in Blender, and the aurora, nebula and star recipes recreate the scenery."),
-  recipes: [237, 193, 188, 227, 223, 171]},
+  recipes: [246, 237, 193, 188, 227, 223, 171]},
  {id: "hei", name: B("뮤지엄헤이 (파주)", "Museum Hei (Paju)"),
   facts: [[B("경기 파주 통일동산 관광특구의 몰입형 예술 전시관(헤이미디어). 이름은 핀란드 인사말 ‘Hei’에서 왔어요.", "An immersive art venue (Hei Media) in the Tongil-dongsan tourist zone, Paju. The name comes from the Finnish greeting 'Hei'."), [12]],
           [B("‘인생의 아름다운 순간들’을 주제로 20여 가지 몰입형 콘텐츠. HEI Contents, HEI Square, HEI Theater(르누아르와 대자연), HEI Park(3D 아나모픽 일루전)로 나뉘어요.", "About 20 immersive pieces on the theme 'beautiful moments in life', in four parts: HEI Contents, HEI Square, HEI Theater (Renoir and nature) and HEI Park (3D anamorphic illusion)."), [11, 12]]],
   est: B("명화를 움직이게 하는 공간은 그림을 층으로 나눠 조금씩 움직이고 빛을 더하는 2.5D 애니메이션, 아나모픽 공간은 관람 위치 카메라로 렌더한 입체 착시 영상일 가능성이 커요. 블렌더에서는 만화경·모아레 같은 절차 패턴과 엣지 블렌딩 레시피로 비슷한 효과를 시험할 수 있어요.",
          "Rooms that animate paintings are likely 2.5D animation (the painting split into layers that move slightly, with added light); the anamorphic room is likely 3D-illusion video rendered from the viewing position. In Blender you can test similar effects with procedural patterns such as kaleidoscope and moiré, and the edge-blending recipe."),
-  recipes: [181, 175, 224, 226]},
+  recipes: [247, 181, 175, 224, 226]},
  {id: "teamlab", name: B("팀랩 스타일 (팀랩: 라이프, DDP 2020)", "teamLab style (teamLab: LIFE, DDP 2020)"),
   facts: [[B("팀랩은 아티스트·프로그래머·엔지니어·CG 애니메이터·수학자 등으로 이뤄진 아트 컬렉티브예요. 2020년 서울 DDP에서 ‘팀랩: 라이프’ 전을 열었어요.", "teamLab is an art collective of artists, programmers, engineers, CG animators, mathematicians and others. It held 'teamLab: LIFE' at DDP, Seoul in 2020."), [13, 14]],
           [B("이 전시에 엡손 고광량 3LCD 프로젝터 약 100대를 설치했어요.", "About 100 high-brightness Epson 3LCD projectors were installed for the show."), [14]],
@@ -74,7 +74,9 @@ var TECH = [
   [B("빛 번짐 (블룸)", "Light bloom"), B("컴포지터 Glare로 밝은 부분 주변에 빛이 번지게 해요. 어두운 전시장에서 빛나는 느낌의 핵심.", "The compositor's Glare spreads light around bright areas — the key to the glowing look in a dark hall."), 223],
   [B("폭포 미디어월", "Waterfall media wall"), B("세로로 늘인 Wave·Noise로 벽 전체에 흐르는 물줄기와 아래쪽 물거품을 재현해요.", "Stretched Wave and Noise recreate falling streams and foam gathering at the bottom of the wall."), 235],
   [B("웜홀 터널", "Wormhole tunnel"), B("터널 안쪽에서 본 동심원·나선 발광. Distortion으로 공간을 비틀어요.", "Concentric and spiral emission seen from inside a tunnel; Distortion twists the space."), 236],
-  [B("얼음 행성 홀", "Ice-planet hall"), B("서리가 앉은 차가운 벽에 오로라 발광을 더해 빙하·우주 존을 재현해요.", "Frosted cold walls plus an aurora glow recreate a glacier / space zone."), 237]
+  [B("얼음 행성 홀", "Ice-planet hall"), B("서리가 앉은 차가운 벽에 오로라 발광을 더해 빙하·우주 존을 재현해요.", "Frosted cold walls plus an aurora glow recreate a glacier / space zone."), 237],
+  [B("비 내리는 방", "Rain room"), B("한 재질 안에서 Normal Z로 벽과 바닥을 나눠 벽엔 세로 빗줄기, 바닥엔 번지는 물결 고리를 띄워요.", "One material split by Normal Z: vertical rain streaks on the walls, spreading ripple rings on the floor."), 245],
+  [B("만화경 터널", "Kaleidoscope tunnel"), B("터널 둘레 UV를 조각 수만큼 접고 거울처럼 뒤집어 대칭 무늬가 벽 전체를 감싸게 해요.", "Fold the around-the-tunnel UVs into segments and mirror them so a symmetric pattern wraps every wall."), 247]
 ];
 var K = {
  ko: {h: "이머시브 — 국내 몰입형 전시의 빛을 블렌더로", lead: "국내 몰입형 미디어아트 전시관에서 볼 수 있는 장면을, 이 사전의 레시피로 비슷하게 다시 만들어 봐요. 그림은 모두 이 사전이 블렌더 5.3으로 직접 렌더한 것이고, 전시장 사진은 쓰지 않았어요.",

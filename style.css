@@ -249,3 +249,62 @@ kbd{display:inline-block;font:600 12.5px/1.2 ui-monospace,SFMono-Regular,Menlo,C
 @media (max-width:700px){.nwrow{grid-template-columns:1fr;gap:4px}.nwh1{font-size:19px}}
 
 @media (max-width:640px){.copybtn{font-size:15px;padding:8px 12px}.selbar{font-size:13px}}
+
+/* scene & modifier setup on recipe pages */
+.scene-setup{background:#f3f8f4;border:1px solid #b7d4c0;border-radius:var(--r);padding:16px 18px;margin:16px 0;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.scene-setup h3{margin:0 0 6px;font-size:17px;color:#1b5e3b;line-height:1.35}
+.scene-setup > .hint{margin:0 0 12px;color:#3d5a48;font-size:14px;line-height:1.55}
+.scene-setup h4{margin:0 0 8px;font-size:14.5px;color:#1b5e3b;line-height:1.35}
+.scene-diag{margin:0 0 14px;min-width:0;overflow:hidden}
+.scene-svg{width:100%;height:auto;display:block;max-width:100%;font-family:inherit}
+.scene-svg text{font-family:inherit}
+.scene-diag-notes{margin-top:8px}
+.scene-diag-frame{border-radius:10px;padding:10px;background:#eef3ef;min-width:0}
+.scene-diag-frame.dark{background:#1b2430;color:#e8eef5}
+.scene-diag-head{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-width:0}
+.scene-diag-world{margin-left:auto;font-size:12.5px;color:#5d6573;overflow-wrap:anywhere}
+.scene-diag-frame.dark .scene-diag-world{color:#9aa7b5}
+.scene-diag-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+.scene-diag-legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:12.5px;color:#5d6573}
+.scene-diag-frame.dark .scene-diag-legend{color:#9aa7b5}
+.scene-diag-legend .lg-item{display:inline-flex;align-items:center;gap:6px}
+.lg-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.lg-cam{width:0;height:0;border-style:solid;border-width:5px 0 5px 10px;border-color:transparent transparent transparent #c0392b}
+.lg-light{width:10px;height:10px;border-radius:2px;background:#f0d36c;border:1px solid #333;display:inline-block}
+.lg-look{width:18px;border-top:2px dashed #e07a3d;display:inline-block}
+@media (max-width:720px){
+  .scene-diag-views{grid-template-columns:1fr}
+  .scene-diag-frame{padding:8px}
+  .scene-diag-legend{font-size:12px}
+}
+
+.scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+.scene-card{background:#fff;border:1px solid #c9dfd0;border-radius:10px;padding:12px 14px;min-width:0}
+.scene-card-cam,.scene-card-tips{grid-column:1 / -1}
+.scene-lead{margin:0 0 8px;font-size:13.5px;color:#3d5a48;line-height:1.5}
+.scene-k{margin:10px 0 6px;font-size:12px;font-weight:700;color:#3d5a48;letter-spacing:.02em}
+.scene-k:first-of-type{margin-top:0}
+.scene-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.scene-chip{display:inline-block;background:#eef6f0;border:1px solid #c5dccb;border-radius:999px;padding:4px 10px;font-size:13px;line-height:1.45;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.scene-chip b{color:#1b5e3b;font-weight:700;margin-right:3px}
+.scene-chip.must{background:#fff6d8;border-color:#e2c04a;color:#5a3d00}
+.scene-chip.must b{color:#7a4e00}
+.scene-swatch{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.28);vertical-align:middle;flex:0 0 14px;margin-top:3px}
+.scene-swatch.lg{width:22px;height:22px;border-radius:6px;flex-basis:22px;margin-top:1px}
+.scene-worldline,.scene-light{display:flex;gap:10px;align-items:flex-start;margin:8px 0;min-width:0}
+.scene-light-name{font-weight:700;font-size:13.5px;color:#1b5e3b;margin-bottom:4px;line-height:1.4}
+.scene-light.must{background:#fffaf0;border-radius:8px;padding:8px}
+.scene-check{list-style:none;margin:0;padding:0}
+.scene-check li{display:flex;flex-direction:column;gap:3px;padding:9px 11px;margin:0 0 8px;background:#fffdf6;border:1px solid #ead9a0;border-left:3px solid #d4a017;border-radius:6px;line-height:1.5}
+.scene-check li:last-child{margin-bottom:0}
+.scene-check-k{font-weight:700;color:#7a4e00;font-size:13.5px}
+.scene-check-v{font-size:13.5px;color:#2a3a30;line-height:1.55}
+@media (max-width:720px){
+  .scene-setup{padding:12px 10px}
+  .scene-grid{grid-template-columns:1fr;gap:10px}
+  .scene-card{padding:10px}
+  .scene-chip{font-size:12.5px;padding:3px 8px;line-height:1.45}
+  .scene-setup h3{font-size:16px}
+  .scene-setup h4{font-size:14px}
+  .scene-lead,.scene-check-v,.scene-check-k,.scene-light-name{font-size:13px}
+}

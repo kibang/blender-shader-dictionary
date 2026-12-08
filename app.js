@@ -193,7 +193,7 @@ function engBadge(e){
 }
 
 /* ---------- lists ---------- */
-function hayR(r){ return norm([r.id, r.stem, r.ko.name, r.en.name, r.ko.one, r.en.one, r.cat, catName(r.cat), r.chain, r.ko.use, r.en.use, r.ko.settings, r.en.settings, r.nodes.join(" ")].join(" ")); }
+function hayR(r){ return norm([r.id, r.stem, r.ko.name, r.en.name, r.ko.one, r.en.one, r.cat, catName(r.cat), r.chain, r.ko.use, r.en.use, r.ko.settings, r.en.settings, r.nodes.join(" "), r.scene ? JSON.stringify(r.scene) : ""].join(" ")); }
 function hayN(n){ return norm([n.name, n.stem, n.cat, ncatName(n.cat), n.ko.desc, n.en.desc, n.ko.one, n.en.one, n.ko.analogy, n.en.analogy].join(" ")); }
 function renderRecipes(){
   setTab("recipes");
@@ -477,6 +477,291 @@ function chainHtml(c){
 }
 function row(k, v){ return v ? '<div class="kv"><span class="k">' + esc(T(k)) + "</span><span>" + esc(v) + "</span></div>" : ""; }
 
+function sceneChip(c){
+  var lang = (window.SDI && SDI.lang) || "ko";
+  var k = lang === "en" ? (c.k_en || c.k || "") : (c.k_ko || c.k || "");
+  var v = lang === "en" ? (c.v_en || c.v || "") : (c.v_ko || c.v || "");
+  return '<span class="scene-chip' + (c.must ? " must" : "") + '">' + (k ? "<b>" + esc(k) + "</b> " : "") + esc(v) + "</span>";
+}
+function sceneChips(arr){
+  if(!arr || !arr.length) return "";
+  return '<div class="scene-chips">' + arr.map(sceneChip).join("") + "</div>";
+}
+function rgbCss(c){
+  if(!c || !c.length) return "#888";
+  return "rgb(" + [0,1,2].map(function(i){ return Math.max(0, Math.min(255, Math.round((c[i] || 0) * 255))); }).join(",") + ")";
+}
+function sceneSvgEsc(s){ return esc(s); }
+
+function sceneDiagram(layout, lang){
+  if(!layout || !layout.camera) return "";
+  var lb = {
+    title: T("sceneDiag"), top: T("sceneTop"), side: T("sceneSide"),
+    cam: T("sceneCam"), look: T("sceneLook"), light: T("sceneLightLbl")
+  };
+  var pts = [];
+  (layout.objects || []).forEach(function(o){ if(o && o.loc && o.shape !== "cyclorama") pts.push(o.loc); });
+  if(layout.camera.loc) pts.push(layout.camera.loc);
+  if(layout.camera.target) pts.push(layout.camera.target);
+  (layout.lights || []).forEach(function(Lt){ if(Lt.loc) pts.push(Lt.loc); if(Lt.target) pts.push(Lt.target); });
+  if(!pts.length) pts = [[0,0,0]];
+  var world = layout.world || {};
+  var darkBg = world.mode === "black" || world.mode === "solid" || world.mode === "gradient" || world.backdrop_dark;
+  var bg = darkBg ? "#1b2430" : "#f3f6f4";
+  var fg = darkBg ? "#e8eef5" : "#1c1f24";
+  var muted = darkBg ? "#9aa7b5" : "#5d6573";
+  var grid = darkBg ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.07)";
+  var panelFill = darkBg ? "#141b24" : "#ffffff";
+  var PW = 400, PH = 310;
+
+  function bnd(idx, idy){
+    var xs = pts.map(function(p){ return p[idx]; }), ys = pts.map(function(p){ return p[idy]; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    if(!(maxX > minX)) { var mx = (minX + maxX) / 2; minX = mx - 2; maxX = mx + 2; }
+    if(!(maxY > minY)) { var my = (minY + maxY) / 2; minY = my - 2; maxY = my + 2; }
+    var dx = maxX - minX, dy = maxY - minY;
+    minX -= dx * 0.22; maxX += dx * 0.22; minY -= dy * 0.22; maxY += dy * 0.22;
+    return {minX: minX, maxX: maxX, minY: minY, maxY: maxY};
+  }
+  function mapper(b){
+    var pad = 18, padT = 28;
+    var w = PW - pad * 2, h = PH - padT - pad;
+    var sc = Math.min(w / (b.maxX - b.minX), h / (b.maxY - b.minY));
+    var ox = pad + (w - sc * (b.maxX - b.minX)) / 2;
+    var oy = padT + (h - sc * (b.maxY - b.minY)) / 2;
+    return function(wx, wy){ return [ox + (wx - b.minX) * sc, oy + sc * (b.maxY - wy)]; };
+  }
+  var topB = bnd(0, 1), sideB = bnd(1, 2);
+  var Tmap = mapper(topB), Smap = mapper(sideB);
+
+  function line(a, b, c, w, dash){
+    return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) +
+      '" stroke="' + c + '" stroke-width="' + (w || 1.5) + '" fill="none"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + '/>';
+  }
+  function circle(p, r, fill, stroke){
+    return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r + '" fill="' + fill + '" stroke="' + (stroke || "none") + '" stroke-width="1.4"/>';
+  }
+  function label(p, text, dy, anchor, color, size){
+    return '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + (dy || 0)).toFixed(1) + '" text-anchor="' + (anchor || "middle") +
+      '" fill="' + (color || fg) + '" font-size="' + (size || 11) + '" font-weight="600">' + sceneSvgEsc(text) + "</text>";
+  }
+  function lightStyle(c){
+    var col = c || [1,1,1];
+    var lum = 0.2126*(col[0]||0) + 0.7152*(col[1]||0) + 0.0722*(col[2]||0);
+    var mn = Math.min(col[0]||0, col[1]||0, col[2]||0);
+    if(lum > 0.9 && mn > 0.85) return {fill:"#f0d36c", stroke:"#5a4a10", label: darkBg ? "#f0d36c" : "#7a5a00"};
+    return {fill: rgbCss(col), stroke:"#222", label: rgbCss(col)};
+  }
+  function objShape(o, map, axis){
+    var loc = o.loc || [0,0,0];
+    var p = axis === "top" ? map(loc[0], loc[1]) : map(loc[1], loc[2]);
+    var fill = o.shape === "volume" ? "rgba(120,170,220,.35)" : (darkBg ? "#5a8f73" : "#3d7a5a");
+    var out = "";
+    var r = o.r || 0.5;
+    var q = axis === "top" ? map(loc[0] + 1, loc[1]) : map(loc[1] + 1, loc[2]);
+    var unit = Math.abs(q[0] - p[0]) || 8;
+    var pr = Math.max(4, Math.min(28, r * unit));
+    if(o.shape === "sphere" || o.shape === "ico" || o.shape === "suzanne"){
+      out += circle(p, pr, fill, "#2a5540");
+      if(o.shape === "suzanne") out += circle([p[0] - pr * 0.7, p[1] - pr * 0.7], pr * 0.35, fill, "#2a5540") + circle([p[0] + pr * 0.7, p[1] - pr * 0.7], pr * 0.35, fill, "#2a5540");
+    } else if(o.shape === "box" || o.shape === "volume"){
+      var sz = o.size || [1,1,1];
+      var hx = (axis === "top" ? sz[0] : sz[1]) * unit / 2;
+      var hy = (axis === "top" ? sz[1] : sz[2]) * unit / 2;
+      hx = Math.max(5, Math.min(40, hx)); hy = Math.max(4, Math.min(36, hy));
+      out += '<rect x="' + (p[0]-hx).toFixed(1) + '" y="' + (p[1]-hy).toFixed(1) + '" width="' + (hx*2).toFixed(1) + '" height="' + (hy*2).toFixed(1) +
+        '" rx="2" fill="' + fill + '" stroke="#2a5540" stroke-width="1.1"' + (o.shape === "volume" ? ' stroke-dasharray="3 2"' : "") + "/>";
+    } else if(o.shape === "plane" || o.shape === "terrain" || o.shape === "ocean"){
+      var sz = o.size || [2,2,0];
+      var hx = (axis === "top" ? (sz[0] || 2) : (sz[1] || 2)) * unit / 2;
+      hx = Math.max(10, Math.min(70, hx));
+      if(axis === "top"){
+        var hy = Math.max(8, Math.min(70, (sz[1] || 2) * unit / 2));
+        out += '<rect x="' + (p[0]-hx).toFixed(1) + '" y="' + (p[1]-hy).toFixed(1) + '" width="' + (hx*2).toFixed(1) + '" height="' + (hy*2).toFixed(1) +
+          '" rx="2" fill="' + (o.shape === "ocean" ? "rgba(40,90,140,.55)" : (darkBg ? "rgba(90,140,110,.4)" : "rgba(80,130,100,.35)")) +
+          '" stroke="' + (o.shape === "ocean" ? "#8ec8e8" : "#2a5540") + '" stroke-width="1.2"/>';
+      } else {
+        out += line([p[0]-hx, p[1]], [p[0]+hx, p[1]], o.shape === "ocean" ? "#8ec8e8" : fill, 3);
+      }
+    } else if(o.shape === "card" || o.shape === "drape" || o.shape === "text"){
+      var sz = o.size || [1, 0.02, 1.4];
+      if(axis === "top"){
+        out += '<rect x="' + (p[0]-Math.max(3, (sz[0]||1)*unit/2)).toFixed(1) + '" y="' + (p[1]-2).toFixed(1) +
+          '" width="' + Math.max(6, (sz[0]||1)*unit).toFixed(1) + '" height="4" fill="' + fill + '" stroke="#2a5540"/>';
+      } else {
+        var hy = Math.max(8, (sz[2]||1)*unit/2);
+        out += '<rect x="' + (p[0]-3).toFixed(1) + '" y="' + (p[1]-hy).toFixed(1) + '" width="6" height="' + (hy*2).toFixed(1) +
+          '" rx="1" fill="' + fill + '" stroke="#2a5540"/>';
+      }
+    } else if(o.shape === "cylinder" || o.shape === "tunnel" || o.shape === "torus"){
+      var rr = Math.max(5, (o.r || o.R || 0.5) * unit);
+      if(o.shape === "torus"){
+        out += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + rr + '" fill="none" stroke="' + fill + '" stroke-width="3"/>';
+      } else if(axis === "top" && o.shape === "tunnel"){
+        var hlen = Math.max(12, (o.h || 4) * unit / 2);
+        out += '<rect x="' + (p[0]-rr).toFixed(1) + '" y="' + (p[1]-hlen).toFixed(1) + '" width="' + (rr*2).toFixed(1) + '" height="' + (hlen*2).toFixed(1) +
+          '" rx="' + rr.toFixed(1) + '" fill="none" stroke="' + fill + '" stroke-width="2"/>';
+      } else {
+        out += circle(p, rr, fill, "#2a5540").replace('fill="' + fill + '"', 'fill="' + fill + '" fill-opacity=".35"');
+      }
+    } else if(o.shape === "empty"){
+      out += line([p[0]-6,p[1]],[p[0]+6,p[1]], "#c0392b", 1.5) + line([p[0],p[1]-6],[p[0],p[1]+6], "#c0392b", 1.5);
+    } else if(o.shape === "cyclorama"){
+      return "";
+    } else {
+      out += circle(p, 6, fill, "#2a5540");
+    }
+    if(o.name && o.shape !== "cyclorama"){
+      if(o.name === "Inst_00") out += label(p, "×15", -14, "middle", fg, 11);
+      else if(o.name.indexOf("Inst_") !== 0 && o.name.indexOf("Depth_") !== 0)
+        out += label(p, o.name, -pr - 8, "middle", fg, 11);
+    }
+    return out;
+  }
+
+  var cam = layout.camera;
+  function camMark(map, axis){
+    var p = axis === "top" ? map(cam.loc[0], cam.loc[1]) : map(cam.loc[1], cam.loc[2]);
+    var t = cam.target ? (axis === "top" ? map(cam.target[0], cam.target[1]) : map(cam.target[1], cam.target[2])) : p;
+    var s = line(p, t, "#e07a3d", 1.6, "4 3") + circle(t, 3, "#e07a3d");
+    var ang = Math.atan2(t[1]-p[1], t[0]-p[0]);
+    var a = 12, b = 8;
+    var p1 = [p[0] + Math.cos(ang)*a, p[1] + Math.sin(ang)*a];
+    var p2 = [p[0] + Math.cos(ang+2.4)*b, p[1] + Math.sin(ang+2.4)*b];
+    var p3 = [p[0] + Math.cos(ang-2.4)*b, p[1] + Math.sin(ang-2.4)*b];
+    s += '<polygon points="' + p1[0].toFixed(1)+","+p1[1].toFixed(1)+" "+p2[0].toFixed(1)+","+p2[1].toFixed(1)+" "+p3[0].toFixed(1)+","+p3[1].toFixed(1) +
+      '" fill="#c0392b" stroke="#7a1f16" stroke-width="0.8"/>';
+    s += label([p[0], p[1] + 18], lb.cam + (cam.lens ? " " + cam.lens + " mm" : ""), 0, "middle", "#c0392b", 11);
+    return s;
+  }
+  function lightMark(Lt, map, axis){
+    var st = lightStyle(Lt.color);
+    var p = axis === "top" ? map(Lt.loc[0], Lt.loc[1]) : map(Lt.loc[1], Lt.loc[2]);
+    var t = Lt.target ? (axis === "top" ? map(Lt.target[0], Lt.target[1]) : map(Lt.target[1], Lt.target[2])) : null;
+    var s = t ? line(p, t, st.fill, 1.4, "2 3") : "";
+    if(Lt.kind === "SUN"){
+      s += circle(p, 7, st.fill, st.stroke);
+      for(var i=0;i<6;i++){
+        var a = i * Math.PI / 3;
+        s += line([p[0]+Math.cos(a)*8, p[1]+Math.sin(a)*8], [p[0]+Math.cos(a)*12, p[1]+Math.sin(a)*12], st.fill, 1.5);
+      }
+    } else if(Lt.kind === "SPOT"){
+      s += circle(p, 6, st.fill, st.stroke);
+    } else {
+      s += '<rect x="' + (p[0]-7).toFixed(1) + '" y="' + (p[1]-7).toFixed(1) + '" width="14" height="14" rx="2" fill="' + st.fill + '" stroke="' + st.stroke + '" stroke-width="1.4"/>';
+    }
+    s += label([p[0], p[1] - 14], Lt.name || Lt.kind, 0, "middle", st.label, 11);
+    return s;
+  }
+
+  function panelSvg(axis, title, map, b, clipId){
+    var svg = '<svg class="scene-svg" viewBox="0 0 ' + PW + ' ' + PH + '" role="img" aria-label="' + sceneSvgEsc(title) + '" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">';
+    svg += '<rect width="' + PW + '" height="' + PH + '" rx="8" fill="' + panelFill + '" stroke="' + (darkBg ? "#2a3544" : "#d5e0d8") + '"/>';
+    svg += '<defs><clipPath id="' + clipId + '"><rect x="0" y="0" width="' + PW + '" height="' + PH + '" rx="8"/></clipPath></defs>';
+    svg += '<text x="12" y="20" fill="' + muted + '" font-size="12" font-weight="700">' + sceneSvgEsc(title) + "</text>";
+    svg += '<g clip-path="url(#' + clipId + ')">';
+    if(axis === "side"){
+      var g1 = map(b.minY, 0), g2 = map(b.maxY, 0);
+      svg += line(g1, g2, grid, 1, "4 3");
+    }
+    (layout.objects || []).forEach(function(o){ svg += objShape(o, map, axis); });
+    svg += camMark(map, axis);
+    (layout.lights || []).forEach(function(Lt){ svg += lightMark(Lt, map, axis); });
+    svg += "</g></svg>";
+    return svg;
+  }
+
+  var wlab = (world.mode === "hdri" ? "HDRI" : (world.mode === "gradient" ? "Gradient" : "World")) +
+    (world.strength != null ? " · Strength " + world.strength : "");
+  var html = '<div class="scene-diag-frame' + (darkBg ? " dark" : "") + '">';
+  html += '<div class="scene-diag-head"><span class="scene-swatch lg" style="background:' + rgbCss(world.color || [0.2,0.2,0.2]) + '"></span>';
+  html += '<span class="scene-diag-world">' + sceneSvgEsc(wlab) + "</span></div>";
+  html += '<div class="scene-diag-views">';
+  html += panelSvg("top", lb.top, Tmap, topB, "sc-clip-top");
+  html += panelSvg("side", lb.side, Smap, sideB, "sc-clip-side");
+  html += "</div>";
+  html += '<div class="scene-diag-legend">';
+  html += '<span class="lg-item"><span class="lg-dot" style="background:' + (darkBg ? "#5a8f73" : "#3d7a5a") + '"></span>' + sceneSvgEsc(T("sceneObjLbl")) + "</span>";
+  html += '<span class="lg-item"><span class="lg-cam"></span>' + sceneSvgEsc(lb.cam) + "</span>";
+  html += '<span class="lg-item"><span class="lg-light"></span>' + sceneSvgEsc(lb.light) + "</span>";
+  html += '<span class="lg-item"><span class="lg-look"></span>' + sceneSvgEsc(lb.look) + "</span>";
+  html += "</div></div>";
+  return html;
+}
+
+function sceneLightRow(L){
+  var lang = (window.SDI && SDI.lang) || "ko";
+  var loc = L.loc ? "(" + L.loc.map(function(n){ return String(n); }).join(", ") + ")" : "";
+  var tgt = L.target ? "(" + L.target.map(function(n){ return String(n); }).join(", ") + ")" : "";
+  var chips = [];
+  chips.push({k_ko:"위치", k_en:"Location", v: loc});
+  if(tgt) chips.push({k_ko:"방향", k_en:"Aimed at", v: tgt, v_ko: tgt, v_en: tgt});
+  if(L.energy != null) chips.push({k_ko:"Energy", k_en:"Energy", v: String(L.energy)});
+  if(L.size != null && L.kind === "AREA") chips.push({k_ko:"Size", k_en:"Size", v: String(L.size)});
+  if(L.size != null && (L.kind === "POINT" || L.kind === "SPOT")) chips.push({k_ko:"Soft Size", k_en:"Soft Size", v: String(L.size)});
+  if(L.spot_size != null) chips.push({k_ko:"Spot Size", k_en:"Spot Size", v: L.spot_size + "°"});
+  var title = L.kind + "  “" + (L.name || L.kind) + "”";
+  return '<div class="scene-light' + (L.must ? " must" : "") + '"><span class="scene-swatch" style="background:' + rgbCss(L.color) + '" title="RGB"></span><div><div class="scene-light-name">' + esc(title) + "</div>" + sceneChips(chips) + "</div></div>";
+}
+
+function sceneHtml(r){
+  var sc = r.scene; if(!sc) return "";
+  var ui = sc.ui; var layout = sc.layout;
+  var lang = (window.SDI && SDI.lang) || "ko";
+  var h = '<div class="scene-setup" id="scene-setup"><h3>' + esc(T("sceneTitle")) + "</h3>";
+  h += '<p class="hint">' + esc(T("sceneHint")) + "</p>";
+  if(layout){
+    h += '<div class="scene-diag" id="scene-diag"><h4>' + esc(T("sceneDiag")) + "</h4>";
+    h += sceneDiagram(layout, lang);
+    if(layout.notes && layout.notes.length){
+      h += '<div class="scene-diag-notes">' + sceneChips(layout.notes) + "</div>";
+    }
+    h += "</div>";
+  }
+  if(ui){
+    var obj = ui.object || {};
+    var wr = ui.world || {};
+    var cr = ui.camera_render || {};
+    var tips = ui.tips || {};
+    h += '<div class="scene-grid">';
+    h += '<div class="scene-card" data-sec="object"><h4>' + esc(lang === "en" ? obj.title_en : obj.title_ko) + "</h4>";
+    h += '<p class="scene-lead">' + esc(lang === "en" ? obj.lead_en : obj.lead_ko) + "</p>";
+    h += sceneChips(obj.chips) + "</div>";
+    h += '<div class="scene-card" data-sec="world"><h4>' + esc(lang === "en" ? wr.title_en : wr.title_ko) + "</h4>";
+    if(wr.world){
+      h += '<div class="scene-worldline"><span class="scene-swatch lg" style="background:' + rgbCss(wr.world.color) + '"></span><div><b>' +
+        esc(lang === "en" ? wr.world.label_en : wr.world.label_ko) + "</b>" + sceneChips(wr.world.chips) + "</div></div>";
+    }
+    if(wr.lights && wr.lights.length){
+      wr.lights.forEach(function(L){ h += sceneLightRow(L); });
+    } else {
+      var nl = lang === "en" ? wr.no_light_en : wr.no_light_ko;
+      if(nl) h += '<p class="scene-lead">' + esc(nl) + "</p>";
+    }
+    h += "</div>";
+    h += '<div class="scene-card scene-card-cam" data-sec="camera"><h4>' + esc(lang === "en" ? cr.title_en : cr.title_ko) + "</h4>";
+    if(cr.camera && cr.camera.length){
+      h += '<p class="scene-k">' + esc(T("sceneCam")) + "</p>" + sceneChips(cr.camera);
+    }
+    if(cr.render && cr.render.length){
+      h += '<p class="scene-k">' + esc(T("engine")) + "</p>" + sceneChips(cr.render);
+    }
+    h += "</div>";
+    h += '<div class="scene-card scene-card-tips" data-sec="tips"><h4>' + esc(lang === "en" ? tips.title_en : tips.title_ko) + "</h4>";
+    h += '<ul class="scene-check">';
+    (tips.items || []).forEach(function(it){
+      var k = lang === "en" ? (it.k_en || "") : (it.k_ko || "");
+      var v = lang === "en" ? (it.en || "") : (it.ko || "");
+      h += '<li><span class="scene-check-k">' + esc(k) + '</span><span class="scene-check-v">' + esc(v) + '</span></li>';
+    });
+    h += "</ul></div></div>";
+  }
+  h += "</div>";
+  return h;
+}
+
+
 function renderRecipe(id){
   var r = REC_BY_ID[id]; if(!r){ renderRecipes(); return; }
   resetPicked();
@@ -490,7 +775,7 @@ function renderRecipe(id){
   if(r.chain) h += '<div class="kv"><span class="k">' + esc(T("chain")) + "</span>" + chainHtml(r.chain) + "</div>";
   h += '<div class="kv"><span class="k">' + esc(T("nodesUsed")) + '</span><span class="nlinks">' + r.nodes.map(function(nm){ var n = NODE_BY_NAME[nm]; return n ? '<a href="#/n/' + n.idx + '">' + esc(nm) + "</a>" : ""; }).join(" ") + "</span></div>" +
     (r.nodes.indexOf("Image Texture") >= 0 ? '<p class="hint nwrecipe" id="nwrecipe">' + esc(T("nwRecipe")) + ' <a href="#/nw">' + esc(T("nwRecipeLink")) + " →</a></p>" : "") + "</div></div></div>";
-  h += '<div id="treebox"></div>';
+  h += sceneHtml(r) + '<div id="treebox"></div>';
   $main.innerHTML = h; window.scrollTo(0, 0);
   wireViewer(r, sel, function(s, vi){ var t = vi >= 0 ? treeFor(r.stem, sel.s, vi) : null; document.getElementById("treebox").innerHTML = treeSection(t, varyOf(s).map(function(v, k){ return [s.vary[k][0], s.vary[k][1]]; }), false); wireDiagram(); });
 }
