@@ -30,7 +30,7 @@ var V = [
           [B("이후 여수·강릉(2021), 라스베이거스(2023), 두바이·부산(2024), 뉴욕(2025)에도 열렸어요.", "Later opened in Yeosu and Gangneung (2021), Las Vegas (2023), Dubai and Busan (2024) and New York (2025)."), [3]]],
   est: B("거대한 벽·바닥 투사에 맞춘 미리 렌더한 고해상도 영상일 가능성이 커요. 꽃이 피고 지는 장면은 시간에 따라 크기·색이 바뀌는 절차적 애니메이션, 파도는 물 시뮬레이션이나 움직이는 노이즈로 만든 표면으로 재현할 수 있어요. 아래 레시피는 그 ‘느낌’을 블렌더 셰이더로 다시 만든 것이지, 실제 제작 방법이 아니에요.",
          "Most likely high-resolution pre-rendered video fitted to huge wall and floor projections. Blooming flowers can be reproduced as procedural animation where size and colour change over time; waves as a surface driven by simulation or moving noise. The recipes below recreate the look with Blender shaders — they are not the actual production method."),
-  recipes: [235, 236, 221, 220, 227, 193, 113]},
+  recipes: [255, 256, 235, 236, 221, 220, 227, 193, 113]},
  {id: "wave", name: B("WAVE — 코엑스 K-POP 스퀘어 (d'strict)", "WAVE — COEX K-POP Square (d'strict)"),
   facts: [[B("2020년 4월 공개한 d'strict의 공공 미디어아트. 서울 삼성동 코엑스의 대형 LED 전광판에 상영됐어요.", "d'strict's public media art, released in April 2020 and shown on the giant LED billboard at COEX in Samseong-dong, Seoul."), [4, 5]],
           [B("약 80m × 20m 크기의 화면에서 ‘아나모픽 일루전’(특정 위치에서 보면 입체로 튀어나와 보이는 착시)으로 파도가 유리 상자 안에 갇힌 듯 보여요.", "On a screen of roughly 80 m × 20 m it uses an 'anamorphic illusion' (an image that looks 3D from a particular viewpoint) so the wave seems trapped in a glass box."), [5]],
@@ -45,7 +45,7 @@ var V = [
           [B("개관 때 엡손 3LCD 프로젝터 EB-L1200U(7,000lm, WUXGA) 약 90대와 초단초점 렌즈 약 40개를 설치했어요.", "At opening, about 90 Epson EB-L1200U 3LCD projectors (7,000 lm, WUXGA) and about 40 ultra-short-throw lenses were installed."), [7]]],
   est: B("명화 이미지를 벽·바닥·기둥 전체에 나눠 비추는 프로젝션 매핑이에요. 프로젝터 여러 대가 겹치는 경계는 밝기가 두 배가 되지 않도록 서서히 어두워지는 ‘엣지 블렌딩’을 써요(일반적인 기술 — 이곳의 실제 설정은 공개 자료에 없음). 블렌더에서는 Spot 라이트에 이미지를 씌운 ‘프로젝터 라이트’ 두 개와 그라데이션 마스크로 원리를 볼 수 있어요.",
          "Projection mapping that splits famous paintings across walls, floor and pillars. Where projectors overlap, 'edge blending' fades each image so the overlap does not get twice as bright (a standard technique — this venue's actual settings are not public). In Blender you can see the principle with two spot-light 'projectors' carrying an image and a gradient mask."),
-  recipes: [224, 223]},
+  recipes: [257, 224, 223]},
  {id: "lespace", name: B("르 스페이스 (인천 영종도, 인스파이어)", "Le Space (Yeongjong, Incheon — Inspire)"),
   facts: [[B("인스파이어 리조트 1층의 인터랙티브 미디어아트 전시. 약 6,600㎡에 18개 구역, 콘셉트 ‘Beyond the Cosmos’.", "An interactive media-art exhibition on the first floor of Inspire Resort: about 6,600 m², 18 zones, concept 'Beyond the Cosmos'."), [9, 10]],
           [B("시즌 2 ‘ICE PLANET’: 빙하·오로라·푸른 용암 같은 우주 풍경, 6면 입체 영상, 입체 음향과 향기.", "Season 2 'ICE PLANET': glaciers, aurora and blue-lava space landscapes, six-sided projection, spatial sound and scent."), [9]],
@@ -76,7 +76,10 @@ var TECH = [
   [B("웜홀 터널", "Wormhole tunnel"), B("터널 안쪽에서 본 동심원·나선 발광. Distortion으로 공간을 비틀어요.", "Concentric and spiral emission seen from inside a tunnel; Distortion twists the space."), 236],
   [B("얼음 행성 홀", "Ice-planet hall"), B("서리가 앉은 차가운 벽에 오로라 발광을 더해 빙하·우주 존을 재현해요.", "Frosted cold walls plus an aurora glow recreate a glacier / space zone."), 237],
   [B("비 내리는 방", "Rain room"), B("한 재질 안에서 Normal Z로 벽과 바닥을 나눠 벽엔 세로 빗줄기, 바닥엔 번지는 물결 고리를 띄워요.", "One material split by Normal Z: vertical rain streaks on the walls, spreading ripple rings on the floor."), 245],
-  [B("만화경 터널", "Kaleidoscope tunnel"), B("터널 둘레 UV를 조각 수만큼 접고 거울처럼 뒤집어 대칭 무늬가 벽 전체를 감싸게 해요.", "Fold the around-the-tunnel UVs into segments and mirror them so a symmetric pattern wraps every wall."), 247]
+  [B("만화경 터널", "Kaleidoscope tunnel"), B("터널 둘레 UV를 조각 수만큼 접고 거울처럼 뒤집어 대칭 무늬가 벽 전체를 감싸게 해요.", "Fold the around-the-tunnel UVs into segments and mirror them so a symmetric pattern wraps every wall."), 247],
+  [B("달빛 홀", "Moon hall"), B("노이즈로 월면의 어두운 평원을, Voronoi로 크레이터를 그리고 표면색을 Emission에도 넣어 달이 스스로 빛나게 해요.", "Noise paints the dark lunar plains, Voronoi draws the craters, and the surface colour also feeds Emission so the moon glows by itself."), 255],
+  [B("디지털 정글", "Digital jungle"), B("세로로 늘인 Voronoi 칸을 잎으로 보고 칸마다 다른 초록을 발광시키고, 작은 점으로 반딧불을 띄워요.", "Vertically stretched Voronoi cells become leaves glowing different greens, with tiny dots for fireflies."), 256],
+  [B("황금 나선 모자이크", "Golden spiral mosaic"), B("Voronoi 칸 중심에서 각도·거리로 나선을 그리고 작은 칸을 금빛 모자이크 조각으로 써요.", "Spirals drawn from the angle and distance to each Voronoi cell centre, with small cells as gold mosaic chips."), 257]
 ];
 var K = {
  ko: {h: "이머시브 — 국내 몰입형 전시의 빛을 블렌더로", lead: "국내 몰입형 미디어아트 전시관에서 볼 수 있는 장면을, 이 사전의 레시피로 비슷하게 다시 만들어 봐요. 그림은 모두 이 사전이 블렌더 5.3으로 직접 렌더한 것이고, 전시장 사진은 쓰지 않았어요.",
