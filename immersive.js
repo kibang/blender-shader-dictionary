@@ -30,7 +30,7 @@ var V = [
           [B("이후 여수·강릉(2021), 라스베이거스(2023), 두바이·부산(2024), 뉴욕(2025)에도 열렸어요.", "Later opened in Yeosu and Gangneung (2021), Las Vegas (2023), Dubai and Busan (2024) and New York (2025)."), [3]]],
   est: B("거대한 벽·바닥 투사에 맞춘 미리 렌더한 고해상도 영상일 가능성이 커요. 꽃이 피고 지는 장면은 시간에 따라 크기·색이 바뀌는 절차적 애니메이션, 파도는 물 시뮬레이션이나 움직이는 노이즈로 만든 표면으로 재현할 수 있어요. 아래 레시피는 그 ‘느낌’을 블렌더 셰이더로 다시 만든 것이지, 실제 제작 방법이 아니에요.",
          "Most likely high-resolution pre-rendered video fitted to huge wall and floor projections. Blooming flowers can be reproduced as procedural animation where size and colour change over time; waves as a surface driven by simulation or moving noise. The recipes below recreate the look with Blender shaders — they are not the actual production method."),
-  recipes: [255, 256, 235, 236, 221, 220, 227, 193, 113]},
+  recipes: [265, 266, 267, 255, 256, 235, 236, 221, 220, 227, 193, 113]},
  {id: "wave", name: B("WAVE — 코엑스 K-POP 스퀘어 (d'strict)", "WAVE — COEX K-POP Square (d'strict)"),
   facts: [[B("2020년 4월 공개한 d'strict의 공공 미디어아트. 서울 삼성동 코엑스의 대형 LED 전광판에 상영됐어요.", "d'strict's public media art, released in April 2020 and shown on the giant LED billboard at COEX in Samseong-dong, Seoul."), [4, 5]],
           [B("약 80m × 20m 크기의 화면에서 ‘아나모픽 일루전’(특정 위치에서 보면 입체로 튀어나와 보이는 착시)으로 파도가 유리 상자 안에 갇힌 듯 보여요.", "On a screen of roughly 80 m × 20 m it uses an 'anamorphic illusion' (an image that looks 3D from a particular viewpoint) so the wave seems trapped in a glass box."), [5]],
@@ -79,7 +79,10 @@ var TECH = [
   [B("만화경 터널", "Kaleidoscope tunnel"), B("터널 둘레 UV를 조각 수만큼 접고 거울처럼 뒤집어 대칭 무늬가 벽 전체를 감싸게 해요.", "Fold the around-the-tunnel UVs into segments and mirror them so a symmetric pattern wraps every wall."), 247],
   [B("달빛 홀", "Moon hall"), B("노이즈로 월면의 어두운 평원을, Voronoi로 크레이터를 그리고 표면색을 Emission에도 넣어 달이 스스로 빛나게 해요.", "Noise paints the dark lunar plains, Voronoi draws the craters, and the surface colour also feeds Emission so the moon glows by itself."), 255],
   [B("디지털 정글", "Digital jungle"), B("세로로 늘인 Voronoi 칸을 잎으로 보고 칸마다 다른 초록을 발광시키고, 작은 점으로 반딧불을 띄워요.", "Vertically stretched Voronoi cells become leaves glowing different greens, with tiny dots for fireflies."), 256],
-  [B("황금 나선 모자이크", "Golden spiral mosaic"), B("Voronoi 칸 중심에서 각도·거리로 나선을 그리고 작은 칸을 금빛 모자이크 조각으로 써요.", "Spirals drawn from the angle and distance to each Voronoi cell centre, with small cells as gold mosaic chips."), 257]
+  [B("황금 나선 모자이크", "Golden spiral mosaic"), B("Voronoi 칸 중심에서 각도·거리로 나선을 그리고 작은 칸을 금빛 모자이크 조각으로 써요.", "Spirals drawn from the angle and distance to each Voronoi cell centre, with small cells as gold mosaic chips."), 257],
+  [B("노을 해변 방", "Sunset beach room"), B("Normal Z로 벽과 바닥을 나눠 벽엔 노을 하늘·지는 해·밀려오는 파도를, 바닥엔 젖은 모래와 거품 띠를 그려요.", "Split walls and floor by Normal Z: sunset sky, setting sun and incoming waves on the walls, wet sand and a foam band on the floor."), 265],
+  [B("밤의 사파리", "Night safari"), B("세로로 늘인 Voronoi로 풀잎 실루엣을 만들고 노란 반딧불과 짝지은 눈빛을 띄워요.", "Vertically stretched Voronoi forms grass silhouettes, with yellow fireflies and paired glowing eyes."), 266],
+  [B("별자리 하늘", "Constellation sky"), B("Voronoi 칸마다 크기·밝기가 다른 둥근 별을 두고 칸 경계를 흐린 별자리 선으로 깔아요.", "One round star per Voronoi cell, varying in size and brightness, with faint constellation lines along the cell borders."), 267]
 ];
 var K = {
  ko: {h: "이머시브 — 국내 몰입형 전시의 빛을 블렌더로", lead: "국내 몰입형 미디어아트 전시관에서 볼 수 있는 장면을, 이 사전의 레시피로 비슷하게 다시 만들어 봐요. 그림은 모두 이 사전이 블렌더 5.3으로 직접 렌더한 것이고, 전시장 사진은 쓰지 않았어요.",

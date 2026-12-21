@@ -276,7 +276,7 @@ function diagram(t, vary, opts){
     function idx(k){ var m = k.split("#"); return m.length > 1 ? +m[1] : 0; }
     outs.sort(function(a, b){ return idx(a) - idx(b); }); ins.sort(function(a, b){ return idx(a) - idx(b); });
     var insNames = ins.map(sname), vals = [], hotp = varied[n.name] || [];
-    Object.keys(n.inputs || {}).forEach(function(k){ if(insNames.indexOf(k) < 0) vals.push({k: k, v: n.inputs[k], hot: hotp.indexOf(k) >= 0}); });
+    Object.keys(n.inputs || {}).forEach(function(k){ if(insNames.indexOf(k) < 0) vals.push({k: en(k), v: n.inputs[k], hot: hotp.indexOf(k) >= 0}); });
     Object.keys(n.props || {}).forEach(function(k){ vals.push({k: k, v: n.props[k], hot: hotp.some(function(p){ return p.toLowerCase() === k.toLowerCase(); })}); });
     if(n.ramp) vals.push({k: "Ramp", v: n.ramp.map(function(s){ return fmt(s[0]); }).join(" / ")});
     vals.sort(function(a, b){ return (b.hot ? 1 : 0) - (a.hot ? 1 : 0); });
@@ -347,7 +347,7 @@ function valueTable(t, vary){
   var rows = [], hotm = varyMap(t, vary);
   t.nodes.forEach(function(n){
     var kv = [], hot = hotm[n.name] || [];
-    Object.keys(n.inputs || {}).forEach(function(k){ var v = n.inputs[k]; kv.push('<span class="kv1' + (hot.indexOf(k) >= 0 ? " hot" : "") + '"><span class="k">' + esc(k) + "</span> = " + (Array.isArray(v) && v.length === 4 ? sw(v) + " Hex " + hex(v) : "<b>" + esc(fmt(v)) + "</b>") + "</span>"); });
+    Object.keys(n.inputs || {}).forEach(function(k){ var v = n.inputs[k]; kv.push('<span class="kv1' + (hot.indexOf(k) >= 0 ? " hot" : "") + '"><span class="k">' + esc(en(k)) + "</span> = " + (Array.isArray(v) && v.length === 4 ? sw(v) + " Hex " + hex(v) : "<b>" + esc(fmt(v)) + "</b>") + "</span>"); });
     Object.keys(n.props || {}).forEach(function(k){ kv.push('<span class="kv1' + (hot.some(function(p){ return p.toLowerCase() === k.toLowerCase(); }) ? " hot" : "") + '"><span class="k">' + esc(k) + "</span> = <b>" + esc(fmt(n.props[k])) + "</b></span>"); });
     if(n.curves) n.curves.forEach(function(c){ kv.push('<span class="kv1"><span class="k">' + esc(T("curvePts", {c: curveName(n.type, c[0])})) + "</span> = <b>" + c[1].map(function(p){ return "(" + fmt(p[0]) + ", " + fmt(p[1]) + ")"; }).join(" ") + "</b></span>"); });
     if(n.ramp) kv.push('<span class="kv1"><span class="k">' + esc(T("rampStops")) + "</span> = " + n.ramp.map(function(s){ return "<b>" + fmt(s[0]) + "</b> " + sw(s[1]) + hex(s[1]); }).join(" · ") + "</span>");
